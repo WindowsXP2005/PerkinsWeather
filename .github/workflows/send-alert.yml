@@ -1,0 +1,31 @@
+name: Send Weather Alert
+on:
+  workflow_dispatch:
+    inputs:
+      title: 
+        description: Severe Thunderstorm Warning
+        required: true
+      message:
+        description: A thunderstorm capable of 50MPH is approaching!
+        required: true
+      image: 
+        description: Image filename in the alerts/ folder (optional)
+        required: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send to ntfy
+        env:
+          TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TITLE: ${{ inputs.title }}
+          MSG: ${{ inputs.message }}
+          IMG: ${{ inputs.image }}
+        run: |
+          ATTACH=""
+          if [ -n "$IMG" ]; then
+            ATTACH="https://windowsxp2005.github.io/PerkinsWeather/alerts/$IMG"
+          fi
+          curl -H "Title: $TITLE" -H "Priority: urgent" -H "Tags: warning" \
+               ${ATTACH:+-H "Attach: $ATTACH"} \
+               -d "$MSG" "ntfy.sh/$TOPIC"
